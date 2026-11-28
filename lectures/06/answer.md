@@ -21,9 +21,19 @@
 
 ## 宿題
 
-<!-- 基礎・実装・発展のどれか1つに取り組めば完了です。 -->
+<!-- 実装と発展に取り組んだ。 -->
 
-- 取り組んだレベル：基礎
-- やったこと：`app/mcp_server.py` で `tools.get_lecture_summary` をMCPツールとして公開した。エージェント側の設定・コードは変更していない。
-- 結果：`uv run python -m app.mcp_agent --list-tools` で `glossary_get_lecture_summary` が一覧に追加されたことを確認した。`uv run pytest -q tests/test_mcp_server.py` は6件すべて成功。
-- 気づき・疑問：サーバーにツールを追加すると、エージェント側を変更しなくても、起動時にツール一覧を取得して利用できる。
+- 取り組んだレベル：実装 / 発展
+- 実装でやったこと：`app/tools.py` に `make_quiz(lecture: int) -> str` を追加し、指定回の用語から確認問題と解答を返すようにした。範囲外の回では例外を返すのではなく、指定可能な回の一覧を含む説明文を `return` で返す。`app/mcp_server.py` で `make_quiz` を `@server.tool()` 相当の公開方法でMCPツールとして登録した。
+- 実装の結果：`uv run python -m app.mcp_agent --list-tools` で `glossary_make_quiz` が一覧に追加されたことを確認した。TestModelを使ったMCP往復テストでは範囲外メッセージがツールの戻り値として届き、利用可能な回を案内できることを確認した。`uv run pytest -q tests/test_tools.py tests/test_mcp_server.py` はすべて成功した。
+- 発展で調べたこと：VS Code を対象に、公式ドキュメントでMCPサーバーの設定場所と登録方法を調査した。調査日は2026年11月28日。
+- 発展で参照したURL：
+  - https://code.visualstudio.com/docs/agent-customization/mcp-servers
+  - https://code.visualstudio.com/docs/copilot/customization/mcp-servers
+  - https://code.visualstudio.com/docs/agent-customization/mcp-servers.md
+- 発展で比べたこと：
+  - 設定場所：VS CodeではGlobalまたはワークスペースの`.vscode/mcp.json`（ワークスペースルートの`.mcp.json`が案内される場合もある）に設定できる。演習の`app/mcp_servers.json`は、リポジトリ内に固定された単一ファイルで、エージェントがそのファイルを読む方式だった。
+  - コマンドで起動する場合：VS Codeでは`command`と`args`相当のstdio設定を使う。演習の`"command": "uv"`と`"args"`、サーバー名を前置詞として付ける方式に相当する。
+  - URLで接続する場合：VS CodeではHTTPを選びエンドポイントを登録する。演習の`"url": "https://knowledge-mcp.global.api.aws"`と目的は同じだが、設定キーやUIからの登録手順が異なる。
+  - 有効範囲：VS CodeのGlobal設定はホスト上のワークスペースや対応するCopilot利用環境で共有できる一方、ワークスペース設定はそのワークスペースでのみ共有できる。演習の設定はプログラムが参照するリポジトリ内ファイルであり、プロジェクト単位で有効になる。
+- 気づき・疑問：MCPの標準的な接続形が同じでも、設定形式と有効範囲はクライアントごとに異なる。範囲外の引数を例外ではなく説明的な文字列で返すと、ツールの失敗をモデルが通常の会話として次の応答に使いやすくなる。
