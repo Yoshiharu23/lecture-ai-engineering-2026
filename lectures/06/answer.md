@@ -23,7 +23,7 @@
 
 <!-- 基礎・実装・発展のどれか1つに取り組めば完了です。 -->
 
-- 取り組んだレベル：基礎 / 実装 / 発展
-- やったこと：
-- 結果：
-- 気づき・疑問：
+- 取り組んだレベル：基礎
+- やったこと：`app/mcp_server.py` で `tools.get_lecture_summary` をMCPツールとして公開した。エージェント側の設定・コードは変更していない。
+- 結果：`uv run python -m app.mcp_agent --list-tools` で `glossary_get_lecture_summary` が一覧に追加されたことを確認した。`uv run pytest -q tests/test_mcp_server.py` は6件すべて成功。
+- 気づき・疑問：サーバーにツールを追加すると、エージェント側を変更しなくても、起動時にツール一覧を取得して利用できる。
