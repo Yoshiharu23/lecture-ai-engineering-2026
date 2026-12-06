@@ -47,9 +47,9 @@ variable "project_name" {
 }
 
 variable "model_id" {
-  description = "Lambda から呼び出す Gemini のモデル ID"
+  description = "Lambda から呼び出す Bedrock のモデル ID（推論プロファイル ID）"
   type        = string
-  default     = "gemini-3.5-flash-lite"
+  default     = "us.amazon.nova-lite-v1:0"
 }
 
 # 第 7 回の授業のための一時的な仕組み。最終課題などでは利用不可。

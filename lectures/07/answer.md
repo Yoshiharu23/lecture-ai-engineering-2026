@@ -92,11 +92,45 @@
 
 <!-- 発展1 まで進んだら書きます。API キーは書きません。 -->
 
-- 接続先と、使ったモデル：
-- API の仕様（認証・リクエストとレスポンスの形）：
-- API キーの渡し方：
-- 観測した失敗と、その原因・修正の根拠：
-- 動作の結果（Lambda のログなど）：
+- 接続先と、使ったモデル：gemini-3.5-flash-lite
+- API の仕様（認証・リクエストとレスポンスの形）：まず、Cognito認証でLambdaに入る。そしてLambdaがSecrets ManagerからAPIキーを取得し、x-goog-api-keyヘッダーでGeminiに送る。リクエストは[POST https://generativelanguage.googleapis.com/v1beta/models/<MODEL_ID>:generateContent
+x-goog-api-key: <Secrets Managerから取得したキー>
+Content-Type: application/json]。レスポンスは[Gemini response: 
+{
+    "candidates": [
+        {
+            "content": {
+                "parts": [
+                    {
+                        "text": "桃から生まれた桃太郎が、犬・猿・キジを仲間にして鬼ヶ島へ行き、見事に鬼を退治しました。\n道中で出会った動物たちにきびだんごをあげて家来にするのが有名です。\n宝物を持って村へ帰り、おじいさんとおばあさんと幸せに暮らしました。",
+                        "thoughtSignature": "EqMBCqABAVjVB3sh0Vxi5gdY4LnzMW8+/b7gqQbGqL0Cxh8FLE3uf1X5CoH9BiJ809M14mZ1huQhCEStJgojXU9/6169M+0V2y5wtE4Ox240wPOhmSnKMb3eh4Gpx3OQglcR/VH1+Fgmf4CMNx29rVRvvUwL4rNri0Ljt89ZbKSISomyLuw8fcn59bvr0zyzVgmNJqZu4xXegMFMYoxpLFn2LqaTSQ=="
+                    }
+                ],
+                "role": "model"
+            },
+            "finishReason": "STOP",
+            "index": 0
+        }
+    ],
+    "usageMetadata": {
+        "promptTokenCount": 9,
+        "candidatesTokenCount": 75,
+        "totalTokenCount": 84,
+        "promptTokensDetails": [
+            {
+                "modality": "TEXT",
+                "tokenCount": 9
+            }
+        ],
+        "serviceTier": "standard"
+    },
+    "modelVersion": "gemini-3.5-flash-lite",
+    "responseId": "RFUVa8OcCpGko_UP4b6HgAs"
+}
+]と返った。
+- API キーの渡し方：LambdaがSecrets ManagerからAPIキーを取得し、x-goog-api-keyヘッダーでGeminiに送っている。キーそのものはリクエスト本文や画面向けレスポンスには含めていない。
+- 観測した失敗と、その原因・修正の根拠：観測は失敗しなかった。
+- 動作の結果（Lambda のログなど）：Cloudwatchを確認したところ正常に動作したことを確認した。
 - 元に戻した結果（発展2 に進む場合。plan の最後の行と、ログの `Using model:`）：
 
 ### 発展2 の記録
