@@ -72,11 +72,11 @@
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
-- やったこと：
+- どこまで進んだか：発展2
+- やったこと：基礎、実装、発展１と発展２
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：実行時刻は12/6 (日)の12時半頃。使用したモデルはAmazon Nova Lite。実行時間は3.8秒。作成したチャットボットの公開範囲は世界で、ログインしたらチャットボット機能を使用できる。構成はアプリ表と同じ。VPC,SGとかの設定はしていない。月30000(100✖️10✖️30)リクエストとして指定の方法で計算したところ月$5.4となった。
-- AI ツールを使った箇所と、自分で確かめた範囲：
-- 気づき・疑問：
+- AI ツールを使った箇所と、自分で確かめた範囲：発展一人と発展２はAIを使用した。
+- 気づき・疑問：このBlue/Greenは実際の現場で使用されているのかという疑問が残った。テスト環境で検証して本番環境にあげる。この本番でもさらに２環境用意するのは手間とコストの面で現実的ではないと感じた。
 
 ### 実装 の記録
 
@@ -137,18 +137,26 @@ Content-Type: application/json]。レスポンスは[Gemini response:
 
 <!-- 発展2 まで進んだら書きます。plan やログは、必要な部分を貼り付けてかまいません（アカウント ID・メールアドレスは伏せます。plan は STEP 3 の手順 5 のコマンドの結果から貼ります）。 -->
 
-- 2-1 判断の基準（Green を出す前に決めたもの）：
-- 2-1 Green の変更：
-- 2-1 各段階の plan の最後の行（エイリアス化・カナリア・切り替え・切り戻し）：
-- 2-1 カナリアの結果（バージョンごとの回数、ログで見た違い）：
-- 2-1 切り替えたか、切り戻したか、その理由：
-- 2-1 切り戻しにかかった時間：
-- 2-1 Terraform を通さずに切り戻したときの plan と、どちらにそろえたか：
-- 2-2 使った AI と、指示（貼り付け）：
-- 2-2 ① デプロイの報告と、自分の判断：
-- 2-2 ② カナリアの状況の報告と、自分の判断：
-- 2-2 ③ 切り替えの報告と、自分の判断：
-- 2-2 AI の誤り・ルールに反した動き、自分で行った 2-1 との違い：
+- 2-1 判断の基準（Green を出す前に決めたもの）：エラーが0件
+- 2-1 Green の変更：Amazon Nova Lite から Nova Micro に変更し、version 1 を Blue として 10% のカナリアを設定した。
+- 2-1 各段階の plan の最後の行（エイリアス化・カナリア・切り替え・切り戻し）：エイリアス化 `Plan: 3 to add, 3 to change, 2 to destroy.`。カナリア `Plan: 0 to add, 2 to change, 0 to destroy.`。全体切り替え・Terraform での切り戻しは、それぞれ `Plan: 0 to add, 1 to change, 0 to destroy.`。
+- 2-1 カナリアの結果（バージョンごとの回数、ログで見た違い）：30回のうちversion 1（Nova Lite）が26回、version 2（Nova Micro）が4回。両方ともエラー0件。コールドスタートを除くログの平均実行時間はversion 1が約704ms（25回）、version 2が約443ms（3回）。Green の観測数は4回で、3回未満なら追加で30回呼ぶという目安を上回った。
+- 2-1 切り替えたか、切り戻したか、その理由：基準のエラー0件を満たしたため、live をversion 2に全体切り替えした。30回の追加呼び出しがすべてversion 2であることを確認。その後、演習の切り戻しとしてliveをversion 1に戻し、最終状態もversion 1にした。
+- 2-1 切り戻しにかかった時間：Terraform apply の開始から完了まで約12秒。
+- 2-1 Terraform を通さずに切り戻したときの plan と、どちらにそろえたか：AWS CLI でliveをversion 2に直接変更すると、plan は `Plan: 0 to add, 1 to change, 0 to destroy.`（version 2から1へ戻す差分）。Terraform の設定を正として再適用し、実物をversion 1にそろえた。`model_id` はNova Microのままだが、liveが指すversion 1はNova Liteの設定で動く。
+- 2-2 使った AI と、指示（貼り付け）：Copilot SDK in VS Code。「2-2を行なってください。GreenはmaxTokensを16にする。判断基準はエラー0件、応答時間はBlueの2倍以内、回答が途中で切れずstopReasonがmax_tokensでないこと。Greenが3件未満なら追加で30回呼び出す。3段階の承認前に停止して報告し、承認されたplanだけをapplyする。」と依頼した。
+- 2-2 ① デプロイの報告と、自分の判断：AWSプロファイルがTerraform管理対象と一致することを確認（IDは記録しない）。planは `Plan: 0 to add, 2 to change, 0 to destroy.`。Lambdaのコード・MODEL_IDをNova Liteに戻して新versionを発行し、liveに10%のrouting_configを設定。削除・置き換えなし。報告とplanを確認して承認し、apply後にversion 3ができた。
+- 2-2 ② カナリアの状況の報告と、自分の判断：30回中version 1（Nova Lite）が24回、version 3（Nova Lite・maxTokens 16）が6回。エラーは両方0件。Warm平均応答時間はversion 1が約630ms（24件）、version 3が約475ms（5件、コールドスタート除外）。stopReasonはversion 1がend_turn 24件、version 3がmax_tokens 6件。Greenの回答が途中で切れ、基準に不合格のため、AIの提案どおり切り戻しを選んだ。
+- 2-2 ③ 切り替えの報告と、自分の判断：planは `Plan: 0 to add, 1 to change, 0 to destroy.`。liveのversion 3への10% routing_configを外し、version 1へ全量を戻す内容。planを確認して承認し、apply後の10回の呼び出しがすべてversion 1であることを確認した。
+- 2-2 AI の誤り・ルールに反した動き、自分で行った 2-1 との違い：2-2では3つの承認ゲートでAIが停止し、承認されたplanだけをapplyした。判断基準の「回答が途中で切れない」をstopReasonと回答内容で検証できた。2-1では個別の承認ゲートを設けず進めた点が異なる。GreenのmaxTokens 16はversion 3として残り、liveはversion 1を指している。
+
+### 2-2 の実施の流れ
+
+1. Greenを`maxTokens=16`にし、エラー0件・応答時間がBlueの2倍以内・回答が途中で切れないことを判断基準にした。Greenが3件未満なら追加で30回呼び出すことも決めた。
+2. AIがAWSの適用先を確認し、Green用のplanを作成した。planは`0 to add, 2 to change, 0 to destroy`で、Lambdaの更新とliveエイリアスへの10%カナリア設定のみだった。内容を確認して承認し、applyした結果、Greenはversion 3になった。
+3. AIがliveを30回呼び出し、CloudWatch Logsからバージョン別のエラー・応答時間・stopReasonを集計した。Greenは6回で最低観測数を満たしたが、6回すべて`stopReason=max_tokens`で回答が途切れた。エラー数と応答時間は基準内だったが、回答の完全性が基準外だったため、AIは切り戻しを提案し、その提案を選んだ。
+4. AIが切り戻しplanを提示した。planは`0 to add, 1 to change, 0 to destroy`で、version 3への重み付けを外してversion 1へ戻す内容だった。確認して承認した後にapplyし、liveへの追加10回の呼び出しがすべてversion 1であることを確かめた。
+5. 最終状態は`stable_version = "1"`、`canary_weight = 0`。Terraform planは変更なし。Greenのversion 3は残っているが、liveはversion 1を指している。
 
 ## 片付け
 
